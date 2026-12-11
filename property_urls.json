@@ -1,6 +1,6 @@
 {
-  "debug_mode_on": true,
-  "workers": 5,
+  "debug_mode_on": false,
+  "workers": 4,
   "property_urls": {
     "HOF - 100 Kings Road": "https://www.booking.com/hotel/gb/kings-road-aparthotel.en-gb.html?aid=803108&label=msn-bGQ2DPpvBqHoRmN9399x4w-79852193668970%3Atikwd-79852346657813%3Aloc-188%3Aneo%3Amte%3Alp132052%3Adec%3Aqscascais%20portugal%20accommodation&sid=a920440330530e537ba0154786382e61&all_sr_blocks=160050505_220746977_0_0_0;checkin={monday};checkout={friday};dest_id=1600505;dest_type=hotel;dist=0;group_adults=1;group_children=0;hapos=1;highlighted_blocks=160050505_220746977_0_0_0;hpos=1;matching_block_id=160050505_220746977_0_0_0;no_rooms=1;req_adults=1;req_children=0;room1=A;sb_price_type=total;sr_order=popularity;sr_pri_blocks=160050505_220746977_0_0_0__79468;srepoch=1724417312;srpvid=3a595a108abd0cae;type=total;ucfs=1&",
     "HOF - City Wall House": "https://www.booking.com/hotel/gb/house-of-fisher-reading.en-gb.html?aid=803108&label=msn-bGQ2DPpvBqHoRmN9399x4w-79852193668970%3Atikwd-79852346657813%3Aloc-188%3Aneo%3Amte%3Alp132052%3Adec%3Aqscascais%20portugal%20accommodation&sid=a920440330530e537ba0154786382e61&all_sr_blocks=48419201_0_1_0_0;checkin={monday};checkout={friday};dest_id=-2606065;dest_type=city;dist=0;group_adults=1;group_children=0;hapos=9;highlighted_blocks=48419201_0_1_0_0;hpos=9;matching_block_id=48419201_0_1_0_0;no_rooms=1;req_adults=1;req_children=0;room1=A;sb_price_type=total;sr_order=popularity;sr_pri_blocks=48419201_0_1_0_0__33179;srepoch=1724411756;srpvid=91354dc2246e02e5;type=total;ucfs=1&",
