@@ -4,7 +4,7 @@ The exe is built automatically by GitHub Actions on every push to `main` and on 
 
 - **Latest build:** open the repo's **Actions** tab, pick the latest *Build BookingPrices.exe* run, and download the
   **BookingPrices** artifact. It contains `BookingPrices.exe` and the current `property_urls.json`.
-- **Release:** push a tag such as `v1.2.0` (`git tag v1.2.0 && git push origin v1.2.0`) and the workflow attaches
+- **Release:** push a tag such as `1.2.0` (`git tag 1.2.0 && git push origin 1.2.0`) and the workflow attaches
   `BookingPrices.zip` to a GitHub Release.
 
 Keep `property_urls.json` in the same folder as `BookingPrices.exe`; the spreadsheets are saved there too.
