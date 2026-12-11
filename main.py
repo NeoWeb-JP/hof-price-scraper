@@ -224,7 +224,19 @@ def main():
     print(f"Done in {time.perf_counter() - t0:.0f}s")
 
 
+def self_test():
+    """Touch every lazily-loaded dependency, so a bad build fails in CI, not for the user."""
+    import io
+    webdriver.FirefoxOptions()
+    _ = webdriver.Firefox
+    pd.DataFrame({"a": [1]}).to_excel(io.BytesIO(), index=False)
+    print("Self-test passed")
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        self_test()
+        sys.exit(0)
     try:
         main()
     except Exception as e:

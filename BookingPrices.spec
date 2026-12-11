@@ -1,12 +1,19 @@
 # -*- mode: python ; coding: utf-8 -*-
+from PyInstaller.utils.hooks import collect_all
+
+# Selenium loads its browser modules on demand (e.g. webdriver.FirefoxOptions),
+# so PyInstaller can't see them. Bundle the whole package, including the
+# selenium-manager tool that downloads geckodriver.
+sel_datas, sel_binaries, sel_hiddenimports = collect_all('selenium')
 
 
 a = Analysis(
     ['main.py'],
     pathex=[],
-    binaries=[],
-    datas=[],
-    hiddenimports=[],
+    binaries=sel_binaries,
+    datas=sel_datas,
+    # pandas imports openpyxl only when writing .xlsx
+    hiddenimports=sel_hiddenimports + ['openpyxl'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

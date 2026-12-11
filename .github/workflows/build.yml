@@ -29,6 +29,9 @@ jobs:
       - name: Build exe
         run: python -m PyInstaller --noconfirm BookingPrices.spec
 
+      - name: Check the exe runs
+        run: dist\BookingPrices.exe --selftest
+
       - name: Package exe with property list
         shell: pwsh
         run: |
