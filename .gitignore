@@ -1,0 +1,5 @@
+/dist/
+/build/
+/*.xlsx
+/main.py.bak
+/.idea/
