@@ -17,15 +17,11 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
-from openpyxl import Workbook
-from openpyxl.utils.dataframe import dataframe_to_rows
 from selenium import webdriver
 from selenium.common.exceptions import TimeoutException, WebDriverException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
-
-import rate_competitor
 
 # Folder holding the .exe when built with PyInstaller, otherwise the script's folder.
 # (In a --onefile build __file__ points to a temporary unpack folder.)
@@ -34,7 +30,6 @@ if getattr(sys, "frozen", False):
 else:
     SCRIPT_DIR = Path(__file__).resolve().parent
 CONFIG_FILE = SCRIPT_DIR / "property_urls.json"
-LAYOUT_FILE = SCRIPT_DIR / "rate_competitor.json"  # optional: Edd's Rate Competitor tab
 DATE_FMT = "%Y-%m-%d"
 PAGE_TIMEOUT = 15             # seconds to wait for the room table
 PAGE_LOAD_LIMIT = 30          # hard cap on a page load, so one slow page can't hang a worker
@@ -209,38 +204,15 @@ def build_driver(debug: bool):
     return driver
 
 
-def build_workbook(rows, start: date, end: date, layout=None):
-    """Workbook with the raw scrape on 'Data' and, if a layout is given, Edd's 'Rate Competitor' tab."""
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Data"
-    for line in dataframe_to_rows(pd.DataFrame(rows, columns=COLUMNS), index=False, header=True):
-        ws.append(line)
-    ws.freeze_panes = "A2"
-    for col, width in zip("ABCDEFG", (40, 45, 11, 15, 13, 30, 20)):
-        ws.column_dimensions[col].width = width
-
-    if layout is not None:
-        warnings = rate_competitor.add_rate_competitor_sheet(wb, rows, layout, start, end)
-        if warnings:
-            print(f"Rate Competitor: {len(warnings)} price(s) not found (shown as grey cells):")
-            for w in warnings:
-                print(f"  - {w}")
-    return wb
-
-
-def save_excel(rows, output_file: Path, start: date, end: date):
-    layout = rate_competitor.load_layout(LAYOUT_FILE)
-    if layout is None:
-        print(f"({LAYOUT_FILE.name} not found - skipping the Rate Competitor tab)")
-    wb = build_workbook(rows, start, end, layout)
+def save_excel(rows, output_file: Path):
+    df = pd.DataFrame(rows, columns=COLUMNS)
     try:
-        wb.save(output_file)
+        df.to_excel(output_file, index=False)
     except PermissionError:
         # Usually means the file is open in Excel
         output_file = output_file.with_name(f"{output_file.stem}_{datetime.now():%H%M%S}.xlsx")
-        wb.save(output_file)
-    print(f"Wrote {len(rows)} rows to {output_file}")
+        df.to_excel(output_file, index=False)
+    print(f"Wrote {len(df)} rows to {output_file}")
 
 
 def run_worker(jobs, debug, stop, total, counter, lock):
@@ -300,7 +272,7 @@ def scrape_to_excel(config, output_file: Path, start: date, end: date):
 
     all_rows = [row for i in sorted(results) for row in results[i]]
     if all_rows:
-        save_excel(all_rows, output_file, start, end)
+        save_excel(all_rows, output_file)
 
 
 def main():
@@ -325,12 +297,6 @@ def self_test():
     webdriver.FirefoxOptions()
     _ = webdriver.Firefox
     pd.DataFrame({"a": [1]}).to_excel(io.BytesIO(), index=False)
-    layout = {"areas": [{"name": "Test", "hof": [{"label": "H", "short": "H", "property": "H", "rooms": {"Studio": ["Studio"]}}],
-                         "groups": [{"room": "Studio", "competitors": [
-                             {"label": "C", "room_label": "Studio", "property": "C", "rooms": ["Studio"]},
-                             {"label": "Missing", "room_label": "Studio", "property": None, "rooms": ["Studio"]}]}]}]}
-    rows = [make_row("H", "u", "Studio", 400.0), make_row("C", "u", "Studio", 380.0)]
-    build_workbook(rows, date.today(), date.today(), layout).save(io.BytesIO())
     print("Self-test passed")
 
 

@@ -36,7 +36,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force package | Out-Null
-          Copy-Item dist\BookingPrices.exe, property_urls.json, rate_competitor.json package\
+          Copy-Item dist\BookingPrices.exe, property_urls.json package\
           Compress-Archive -Path package\* -DestinationPath BookingPrices.zip -Force
 
       - name: Upload build
