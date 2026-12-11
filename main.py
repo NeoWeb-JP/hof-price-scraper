@@ -37,8 +37,8 @@ DEFAULT_WORKERS = 3           # parallel browsers; raise with care (more = more 
 DELAY_BETWEEN_PAGES = (1, 2)  # random pause per worker, to avoid hammering the site
 
 # Reads the room table in one browser call (instead of several WebDriver calls per row).
-# Keeps only flexible (free-cancellation) rates, takes the Genius members-only discount
-# back off the price, and returns the highest-priced flexible rate for each room type.
+# Takes the Genius members-only discount back off each price, and returns the
+# highest-priced rate (flexible or non-refundable) for each room type.
 # Tested against House of Fisher properties and nearby hotels in December 2026.
 EXTRACT_ROWS_JS = r"""
 const table = arguments[0];
@@ -79,7 +79,7 @@ function publicPrice(tr) {
     return Math.round(price * 100) / 100;
 }
 
-// Highest-priced flexible rate for each room type, in page order
+// Highest-priced rate for each room type, in page order
 const best = new Map();
 let roomType = '';
 for (const tr of table.querySelectorAll('.e2e-hprt-table-row')) {
@@ -87,12 +87,12 @@ for (const tr of table.querySelectorAll('.e2e-hprt-table-row')) {
     const name = link ? clean(link.textContent) : '';
     if (name) roomType = name;  // room-type cell is only on each room's first rate row
     const flags = flagsOf(tr);
-    if (!isFlexible(tr, flags)) continue;
+    const rate = isFlexible(tr, flags) ? 'Flexible' : 'Non-refundable';
     const price = publicPrice(tr);
     const breakfast = flags.breakfast_included == 1 ? 'Included' : 'Not included';
     const current = best.get(roomType);
     if (!current || (price !== null && (current[1] === null || price > current[1]))) {
-        best.set(roomType, [roomType, price, breakfast]);
+        best.set(roomType, [roomType, price, rate, breakfast]);
     }
 }
 return { total_rows: table.querySelectorAll('.e2e-hprt-table-row').length,
@@ -132,14 +132,15 @@ def get_dates() -> tuple[date, date]:
 
 
 # ---------------------------------------------------------------- scraping
-COLUMNS = ["Property Title", "Room Type", "Price", "Breakfast", "Status", "Link"]
+COLUMNS = ["Property Title", "Room Type", "Price", "Rate", "Breakfast", "Status", "Link"]
 
 
-def make_row(title, url, room_type="", price=None, status="OK", breakfast=""):
+def make_row(title, url, room_type="", price=None, status="OK", rate="", breakfast=""):
     return {
         "Property Title": title,
         "Room Type": room_type,
         "Price": price,
+        "Rate": rate,
         "Breakfast": breakfast,
         "Status": status,
         "Link": url,
@@ -147,7 +148,7 @@ def make_row(title, url, room_type="", price=None, status="OK", breakfast=""):
 
 
 def extract_room_details(driver, title, url):
-    """Return the highest-priced flexible (non-Genius) rate for each room type on a property page."""
+    """Return the highest-priced (non-Genius) rate for each room type on a property page."""
     try:
         driver.get(url)
         table = WebDriverWait(driver, PAGE_TIMEOUT).until(
@@ -161,10 +162,8 @@ def extract_room_details(driver, title, url):
 
     if not raw["total_rows"]:
         return [make_row(title, url, status="Room table found but no rows read - page layout may have changed")]
-    if not raw["rooms"]:
-        return [make_row(title, url, status="No flexible rate available")]
-    return [make_row(title, url, room_type, price, breakfast=breakfast)
-            for room_type, price, breakfast in raw["rooms"]]
+    return [make_row(title, url, room_type, price, rate=rate, breakfast=breakfast)
+            for room_type, price, rate, breakfast in raw["rooms"]]
 
 
 def build_driver(debug: bool):
