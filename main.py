@@ -9,7 +9,6 @@ Optional settings in property_urls.json:
 """
 import json
 import random
-import re
 import sys
 import threading
 import time
@@ -37,21 +36,68 @@ PAGE_LOAD_LIMIT = 30          # hard cap on a page load, so one slow page can't 
 DEFAULT_WORKERS = 3           # parallel browsers; raise with care (more = more likely to be blocked)
 DELAY_BETWEEN_PAGES = (1, 2)  # random pause per worker, to avoid hammering the site
 
-# Reads the table in one browser call instead of 2-3 WebDriver calls per row.
-# The room-type cell spans several rows (one per rate option) and only the first
-# row of each room has it. Only those first rows are kept: one price per room type.
-EXTRACT_ROWS_JS = """
-const rows = arguments[0].querySelectorAll('.e2e-hprt-table-row');
-const result = [];
-for (const tr of rows) {
-    const link = tr.querySelector('.hprt-roomtype-icon-link');
-    if (!link) continue;  // extra rate option for the room above - skip
-    const roomType = link.textContent.replace(/\\s+/g, ' ').trim();
-    result.push([roomType, tr.getAttribute('data-hotel-rounded-price')]);
-}
-return result;
-"""
+# Reads the room table in one browser call (instead of several WebDriver calls per row).
+# Keeps only flexible (free-cancellation) rates, takes the Genius members-only discount
+# back off the price, and returns the cheapest flexible rate for each room type.
+# Tested against House of Fisher properties and nearby hotels in December 2026.
+EXTRACT_ROWS_JS = r"""
+const table = arguments[0];
+const money = s => {
+    const m = (s || '').replace(/,/g, '').match(/\d+(?:\.\d+)?/);
+    return m ? parseFloat(m[0]) : null;
+};
+const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+const flagsOf = tr => {
+    try { return JSON.parse(tr.getAttribute('data-fltrs') || '{}'); } catch (e) { return {}; }
+};
 
+// Flexible = free cancellation. Booking tags each rate row, e.g. {"free_cancellation": 1}
+function isFlexible(tr, flags) {
+    if ('free_cancellation' in flags || 'non_refundable' in flags) return flags.free_cancellation == 1;
+    const cond = clean((tr.querySelector('.hprt-table-cell-conditions') || {}).innerText);
+    return /free cancellation|fully refundable/i.test(cond) && !/non-refundable/i.test(cond);
+}
+
+// Total price with any Genius (members-only) discount taken back off.
+function publicPrice(tr) {
+    const shown = money(tr.getAttribute('data-hotel-rounded-price'));
+    const lines = Array.from(tr.querySelectorAll('.prco-price-area-popover .bui-grid')).map(g => {
+        const cols = g.querySelectorAll('[class*="bui-grid__column"]');
+        if (cols.length < 2) return null;
+        const amountText = clean(cols[cols.length - 1].textContent);
+        return { label: clean(cols[0].textContent), amount: money(amountText),
+                 discount: /^[-−–]/.test(amountText) };
+    }).filter(l => l && l.amount !== null);
+    const genius = lines.filter(l => l.discount && /genius/i.test(l.label))
+                        .reduce((sum, l) => sum + l.amount, 0);
+    if (!genius || shown === null) return shown;
+    const base = lines.find(l => !l.discount);
+    const discounts = lines.filter(l => l.discount).reduce((sum, l) => sum + l.amount, 0);
+    // Use the exact breakdown when it adds up to the shown price
+    const exact = base && Math.abs(base.amount - discounts - shown) <= 1;
+    const price = exact ? base.amount - (discounts - genius) : shown + genius;
+    return Math.round(price * 100) / 100;
+}
+
+// Cheapest flexible rate for each room type, in page order
+const best = new Map();
+let roomType = '';
+for (const tr of table.querySelectorAll('.e2e-hprt-table-row')) {
+    const link = tr.querySelector('.hprt-roomtype-icon-link');
+    const name = link ? clean(link.textContent) : '';
+    if (name) roomType = name;  // room-type cell is only on each room's first rate row
+    const flags = flagsOf(tr);
+    if (!isFlexible(tr, flags)) continue;
+    const price = publicPrice(tr);
+    const breakfast = flags.breakfast_included == 1 ? 'Included' : 'Not included';
+    const current = best.get(roomType);
+    if (!current || (price !== null && (current[1] === null || price < current[1]))) {
+        best.set(roomType, [roomType, price, breakfast]);
+    }
+}
+return { total_rows: table.querySelectorAll('.e2e-hprt-table-row').length,
+         rooms: Array.from(best.values()) };
+"""
 
 # ---------------------------------------------------------------- dates
 def upcoming_monday() -> date:
@@ -86,41 +132,39 @@ def get_dates() -> tuple[date, date]:
 
 
 # ---------------------------------------------------------------- scraping
-def to_number(value):
-    """Turn a price string like '1,234' or '£450' into a float (None if blank)."""
-    if not value:
-        return None
-    cleaned = re.sub(r"[^\d.]", "", value)
-    return float(cleaned) if cleaned else None
+COLUMNS = ["Property Title", "Room Type", "Price", "Breakfast", "Status", "Link"]
 
 
-def make_row(title, url, room_type="", price=None, status="OK"):
+def make_row(title, url, room_type="", price=None, status="OK", breakfast=""):
     return {
         "Property Title": title,
         "Room Type": room_type,
         "Price": price,
+        "Breakfast": breakfast,
         "Status": status,
         "Link": url,
     }
 
 
 def extract_room_details(driver, title, url):
-    """Return one row per rate option on a Booking.com property page."""
+    """Return the cheapest flexible (non-Genius) rate for each room type on a property page."""
     try:
         driver.get(url)
         table = WebDriverWait(driver, PAGE_TIMEOUT).until(
             EC.presence_of_element_located((By.ID, "hprt-table"))
         )
-        raw_rows = driver.execute_script(EXTRACT_ROWS_JS, table)
+        raw = driver.execute_script(EXTRACT_ROWS_JS, table)
     except TimeoutException:
         return [make_row(title, url, status="No availability")]
     except WebDriverException as e:
         return [make_row(title, url, status=f"Page error: {type(e).__name__}")]
 
-    rows = [make_row(title, url, room_type, to_number(price)) for room_type, price in raw_rows]
-    if not rows:
-        rows.append(make_row(title, url, status="Room table found but no rows read - page layout may have changed"))
-    return rows
+    if not raw["total_rows"]:
+        return [make_row(title, url, status="Room table found but no rows read - page layout may have changed")]
+    if not raw["rooms"]:
+        return [make_row(title, url, status="No flexible rate available")]
+    return [make_row(title, url, room_type, price, breakfast=breakfast)
+            for room_type, price, breakfast in raw["rooms"]]
 
 
 def build_driver(debug: bool):
@@ -139,7 +183,7 @@ def build_driver(debug: bool):
 
 
 def save_excel(rows, output_file: Path):
-    df = pd.DataFrame(rows, columns=["Property Title", "Room Type", "Price", "Status", "Link"])
+    df = pd.DataFrame(rows, columns=COLUMNS)
     try:
         df.to_excel(output_file, index=False)
     except PermissionError:
