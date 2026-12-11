@@ -38,7 +38,7 @@ DELAY_BETWEEN_PAGES = (1, 2)  # random pause per worker, to avoid hammering the 
 
 # Reads the room table in one browser call (instead of several WebDriver calls per row).
 # Keeps only flexible (free-cancellation) rates, takes the Genius members-only discount
-# back off the price, and returns the cheapest flexible rate for each room type.
+# back off the price, and returns the highest-priced flexible rate for each room type.
 # Tested against House of Fisher properties and nearby hotels in December 2026.
 EXTRACT_ROWS_JS = r"""
 const table = arguments[0];
@@ -79,7 +79,7 @@ function publicPrice(tr) {
     return Math.round(price * 100) / 100;
 }
 
-// Cheapest flexible rate for each room type, in page order
+// Highest-priced flexible rate for each room type, in page order
 const best = new Map();
 let roomType = '';
 for (const tr of table.querySelectorAll('.e2e-hprt-table-row')) {
@@ -91,7 +91,7 @@ for (const tr of table.querySelectorAll('.e2e-hprt-table-row')) {
     const price = publicPrice(tr);
     const breakfast = flags.breakfast_included == 1 ? 'Included' : 'Not included';
     const current = best.get(roomType);
-    if (!current || (price !== null && (current[1] === null || price < current[1]))) {
+    if (!current || (price !== null && (current[1] === null || price > current[1]))) {
         best.set(roomType, [roomType, price, breakfast]);
     }
 }
@@ -147,7 +147,7 @@ def make_row(title, url, room_type="", price=None, status="OK", breakfast=""):
 
 
 def extract_room_details(driver, title, url):
-    """Return the cheapest flexible (non-Genius) rate for each room type on a property page."""
+    """Return the highest-priced flexible (non-Genius) rate for each room type on a property page."""
     try:
         driver.get(url)
         table = WebDriverWait(driver, PAGE_TIMEOUT).until(
