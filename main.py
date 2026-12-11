@@ -37,18 +37,19 @@ PAGE_LOAD_LIMIT = 30          # hard cap on a page load, so one slow page can't 
 DEFAULT_WORKERS = 3           # parallel browsers; raise with care (more = more likely to be blocked)
 DELAY_BETWEEN_PAGES = (1, 2)  # random pause per worker, to avoid hammering the site
 
-# Reads every row in one browser call instead of 2-3 WebDriver calls per row.
-# The room-type cell spans several rows (one per rate option), so only the first
-# row of each room has it: carry the last one forward.
+# Reads the table in one browser call instead of 2-3 WebDriver calls per row.
+# The room-type cell spans several rows (one per rate option) and only the first
+# row of each room has it. Only those first rows are kept: one price per room type.
 EXTRACT_ROWS_JS = """
 const rows = arguments[0].querySelectorAll('.e2e-hprt-table-row');
-let roomType = '';
-return Array.from(rows).map(tr => {
+const result = [];
+for (const tr of rows) {
     const link = tr.querySelector('.hprt-roomtype-icon-link');
-    const text = link ? link.textContent.replace(/\\s+/g, ' ').trim() : '';
-    if (text) roomType = text;
-    return [roomType, tr.getAttribute('data-hotel-rounded-price')];
-});
+    if (!link) continue;  // extra rate option for the room above - skip
+    const roomType = link.textContent.replace(/\\s+/g, ' ').trim();
+    result.push([roomType, tr.getAttribute('data-hotel-rounded-price')]);
+}
+return result;
 """
 
 
