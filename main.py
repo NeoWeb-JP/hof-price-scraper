@@ -17,11 +17,15 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
+from openpyxl import Workbook
+from openpyxl.utils.dataframe import dataframe_to_rows
 from selenium import webdriver
 from selenium.common.exceptions import TimeoutException, WebDriverException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+
+import rate_competitor
 
 # Folder holding the .exe when built with PyInstaller, otherwise the script's folder.
 # (In a --onefile build __file__ points to a temporary unpack folder.)
@@ -30,6 +34,7 @@ if getattr(sys, "frozen", False):
 else:
     SCRIPT_DIR = Path(__file__).resolve().parent
 CONFIG_FILE = SCRIPT_DIR / "property_urls.json"
+LAYOUT_FILE = SCRIPT_DIR / "rate_competitor.json"  # optional: Edd's Rate Competitor tab
 DATE_FMT = "%Y-%m-%d"
 PAGE_TIMEOUT = 15             # seconds to wait for the room table
 PAGE_LOAD_LIMIT = 30          # hard cap on a page load, so one slow page can't hang a worker
@@ -79,24 +84,36 @@ function publicPrice(tr) {
     return Math.round(price * 100) / 100;
 }
 
-// Highest-priced rate for each room type, in page order
+// Room name for a Booking room id: the room link (id="room_type_id_<id>") carries it
+function roomName(roomId) {
+    const a = roomId && document.getElementById('room_type_id_' + roomId);
+    return a ? clean(a.getAttribute('data-room-name') || a.textContent) : '';
+}
+
+// Highest-priced rate for each room type, in page order.
+// Rows are grouped by room id (start of data-block-id), so a rate row is never
+// filed under the wrong room even when a row has no room name of its own.
 const best = new Map();
-let roomType = '';
+const names = new Map();
+let lastKey = '';
 for (const tr of table.querySelectorAll('.e2e-hprt-table-row')) {
+    const roomId = (tr.getAttribute('data-block-id') || '').split('_')[0];
     const link = tr.querySelector('.hprt-roomtype-icon-link');
-    const name = link ? clean(link.textContent) : '';
-    if (name) roomType = name;  // room-type cell is only on each room's first rate row
+    const linkName = link ? clean(link.textContent) : '';
+    const key = roomId || linkName || lastKey;
+    lastKey = key;
+    if (!names.get(key)) names.set(key, roomName(roomId) || linkName);
     const flags = flagsOf(tr);
     const rate = isFlexible(tr, flags) ? 'Flexible' : 'Non-refundable';
     const price = publicPrice(tr);
     const breakfast = flags.breakfast_included == 1 ? 'Included' : 'Not included';
-    const current = best.get(roomType);
-    if (!current || (price !== null && (current[1] === null || price > current[1]))) {
-        best.set(roomType, [roomType, price, rate, breakfast]);
+    const current = best.get(key);
+    if (!current || (price !== null && (current[0] === null || price > current[0]))) {
+        best.set(key, [price, rate, breakfast]);
     }
 }
 return { total_rows: table.querySelectorAll('.e2e-hprt-table-row').length,
-         rooms: Array.from(best.values()) };
+         rooms: Array.from(best, ([key, v]) => [names.get(key) || ('Unnamed room ' + key), ...v]) };
 """
 
 # ---------------------------------------------------------------- dates
@@ -150,7 +167,18 @@ def make_row(title, url, room_type="", price=None, status="OK", rate="", breakfa
 def extract_room_details(driver, title, url):
     """Return the highest-priced (non-Genius) rate for each room type on a property page."""
     try:
+        # Remember the current page so we can tell when the new one has replaced it.
+        # Without this, a fast check can read the previous property's room table.
+        try:
+            old_page = driver.find_element(By.TAG_NAME, "html")
+        except WebDriverException:
+            old_page = None
         driver.get(url)
+        if old_page is not None:
+            try:
+                WebDriverWait(driver, PAGE_LOAD_LIMIT).until(EC.staleness_of(old_page))
+            except TimeoutException:
+                return [make_row(title, url, status="Page did not load")]
         table = WebDriverWait(driver, PAGE_TIMEOUT).until(
             EC.presence_of_element_located((By.ID, "hprt-table"))
         )
@@ -181,15 +209,38 @@ def build_driver(debug: bool):
     return driver
 
 
-def save_excel(rows, output_file: Path):
-    df = pd.DataFrame(rows, columns=COLUMNS)
+def build_workbook(rows, start: date, end: date, layout=None):
+    """Workbook with the raw scrape on 'Data' and, if a layout is given, Edd's 'Rate Competitor' tab."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Data"
+    for line in dataframe_to_rows(pd.DataFrame(rows, columns=COLUMNS), index=False, header=True):
+        ws.append(line)
+    ws.freeze_panes = "A2"
+    for col, width in zip("ABCDEFG", (40, 45, 11, 15, 13, 30, 20)):
+        ws.column_dimensions[col].width = width
+
+    if layout is not None:
+        warnings = rate_competitor.add_rate_competitor_sheet(wb, rows, layout, start, end)
+        if warnings:
+            print(f"Rate Competitor: {len(warnings)} price(s) not found (shown as grey cells):")
+            for w in warnings:
+                print(f"  - {w}")
+    return wb
+
+
+def save_excel(rows, output_file: Path, start: date, end: date):
+    layout = rate_competitor.load_layout(LAYOUT_FILE)
+    if layout is None:
+        print(f"({LAYOUT_FILE.name} not found - skipping the Rate Competitor tab)")
+    wb = build_workbook(rows, start, end, layout)
     try:
-        df.to_excel(output_file, index=False)
+        wb.save(output_file)
     except PermissionError:
         # Usually means the file is open in Excel
         output_file = output_file.with_name(f"{output_file.stem}_{datetime.now():%H%M%S}.xlsx")
-        df.to_excel(output_file, index=False)
-    print(f"Wrote {len(df)} rows to {output_file}")
+        wb.save(output_file)
+    print(f"Wrote {len(rows)} rows to {output_file}")
 
 
 def run_worker(jobs, debug, stop, total, counter, lock):
@@ -249,7 +300,7 @@ def scrape_to_excel(config, output_file: Path, start: date, end: date):
 
     all_rows = [row for i in sorted(results) for row in results[i]]
     if all_rows:
-        save_excel(all_rows, output_file)
+        save_excel(all_rows, output_file, start, end)
 
 
 def main():
@@ -274,6 +325,12 @@ def self_test():
     webdriver.FirefoxOptions()
     _ = webdriver.Firefox
     pd.DataFrame({"a": [1]}).to_excel(io.BytesIO(), index=False)
+    layout = {"areas": [{"name": "Test", "hof": [{"label": "H", "short": "H", "property": "H", "rooms": {"Studio": ["Studio"]}}],
+                         "groups": [{"room": "Studio", "competitors": [
+                             {"label": "C", "room_label": "Studio", "property": "C", "rooms": ["Studio"]},
+                             {"label": "Missing", "room_label": "Studio", "property": None, "rooms": ["Studio"]}]}]}]}
+    rows = [make_row("H", "u", "Studio", 400.0), make_row("C", "u", "Studio", 380.0)]
+    build_workbook(rows, date.today(), date.today(), layout).save(io.BytesIO())
     print("Self-test passed")
 
 
