@@ -1,0 +1,141 @@
+{
+  "_help": [
+    "Layout of the 'Rate Competitor' tab. Edit this file to change it; no rebuild needed.",
+    "property: the name used in property_urls.json (null if it isn't scraped).",
+    "rooms: Booking.com room names to look for, in order of preference (matched ignoring case).",
+    "short: abbreviation used in the 'Difference %' column headings."
+  ],
+  "areas": [
+    {
+      "name": "Reading",
+      "hof": [
+        {"label": "100 Kings Road", "short": "100KR", "property": "HOF - 100 Kings Road", "rooms": {
+          "Studio": ["Studio"],
+          "1 Bed": ["One-Bedroom Apartment"],
+          "2 Bed": ["Two-Bedroom Apartment"]}},
+        {"label": "City Wall House", "short": "CWH", "property": "HOF - City Wall House", "rooms": {
+          "Studio": ["Studio (2 Adults)", "Studio"],
+          "1 Bed": ["One-Bedroom Apartment", "Deluxe One-Bedroom Apartment"],
+          "2 Bed": ["Two-Bedroom Apartment"]}}
+      ],
+      "groups": [
+        {"room": "Studio", "competitors": [
+          {"label": "Celador - Wellington House", "room_label": "Studio", "property": "Celador Wellington", "rooms": ["Studio", "Standard Apartment"]},
+          {"label": "Premier Suites Reading", "room_label": "Studio", "property": "Premier Suits Reading", "rooms": ["Studio"]},
+          {"label": "Penta Hotel", "room_label": "Penta Standard Room", "property": "Penta Hotel", "rooms": ["penta Standard Room", "Standard Room"]},
+          {"label": "Novotel", "room_label": "Executive Room", "property": "Novotel", "rooms": ["Executive Room"]},
+          {"label": "Crowne Plaza Hotel", "room_label": "Double Room", "property": "Crowne Plaza", "rooms": ["Double Room", "Standard Room"]},
+          {"label": "Ibis Reading Centre", "room_label": "Standard Room", "property": "Ibis Reading", "rooms": ["Standard Room", "Double SweetRoom"]},
+          {"label": "Malmaison", "room_label": "Club Double Room", "property": "Malmaison", "rooms": ["Club Double Room"]},
+          {"label": "Village Reading", "room_label": "Double Room", "property": null, "rooms": ["Double Room"]}
+        ]},
+        {"room": "1 Bed", "competitors": [
+          {"label": "Q Apts - Victoria House", "room_label": "1 Bed", "property": "Q Apts - Victoria House", "rooms": ["One-Bedroom Apartment"]},
+          {"label": "Redwood", "room_label": "1 Bed", "property": "Redwood", "rooms": ["One-Bedroom Apartment"]},
+          {"label": "Premier Suites Reading", "room_label": "1 Bed", "property": "Premier Suits Reading", "rooms": ["One-Bedroom Apartment"]}
+        ]},
+        {"room": "2 Bed", "competitors": [
+          {"label": "Celador - Wellington House", "room_label": "2 Bed", "property": "Celador Wellington", "rooms": ["Two-Bedroom Apartment"]},
+          {"label": "Redwood", "room_label": "2 Bed", "property": "Redwood", "rooms": ["Two-Bedroom Apartment"]},
+          {"label": "Q Apts - Victoria House", "room_label": "2 Bed", "property": "Q Apts - Victoria House", "rooms": ["Two-Bedroom Apartment"]},
+          {"label": "Premier Suites Reading", "room_label": "2 Bed", "property": "Premier Suits Reading", "rooms": ["Two-Bedroom Apartment"]}
+        ]}
+      ]
+    },
+    {
+      "name": "Bracknell",
+      "hof": [
+        {"label": "Beneficial House", "short": "BH", "property": "HOF - Beneficial House", "rooms": {
+          "Studio": ["Studio", "Studio Apartment"],
+          "1 Bed": ["One-Bedroom Apartment"],
+          "2 Bed": ["Two-Bedroom Apartment", "Luxury Two-Bedroom Apartment"]}}
+      ],
+      "groups": [
+        {"room": "Studio", "competitors": [
+          {"label": "Village Hotel", "room_label": "Small Double Room", "property": "Village Hotel", "rooms": ["Small Double Room"]},
+          {"label": "Coppid Beach", "room_label": "Double Room", "property": "Coppid Beach", "rooms": ["Double Room"]},
+          {"label": "The Admirals Inn", "room_label": "Twin Room", "property": "Admirals Inn", "rooms": ["Twin Room"]},
+          {"label": "Seven Living Apartments", "room_label": "Studio", "property": "Seven Living Apartments", "rooms": ["Studio", "Studio Apartment"]}
+        ]},
+        {"room": "1 Bed", "competitors": [
+          {"label": "Grand Exchange Apartments", "room_label": "1 Bed", "property": "Grand Exchange Apartments", "rooms": ["One-Bedroom Apartment"]}
+        ]},
+        {"room": "2 Bed", "competitors": [
+          {"label": "Hilton", "room_label": "Queen Room With 2 Beds", "property": "Hilton", "rooms": ["Queen Room with Two Queen Beds", "Deluxe Queen Room with Two Queen Beds"]}
+        ]}
+      ]
+    },
+    {
+      "name": "Camberley",
+      "hof": [
+        {"label": "Central House", "short": "CH", "property": "HOF - Central House", "rooms": {
+          "Studio": ["Standard Studio", "Studio"]}}
+      ],
+      "groups": [
+        {"room": "Studio", "competitors": [
+          {"label": "Macdonald Frimley Hall", "room_label": "Standard Double Room", "property": "Macdonald Frimley Hall", "rooms": ["Standard Double Room", "Standard Twin Room"]},
+          {"label": "Ely Hotel", "room_label": "Double Room", "property": "Ely Hotel by Chef & Brewer Collection", "rooms": ["Double Room"]},
+          {"label": "Travel Lodge Camberley", "room_label": "Standard Room", "property": null, "rooms": ["Standard Room"]}
+        ]}
+      ]
+    },
+    {
+      "name": "Farnborough",
+      "hof": [
+        {"label": "Solstice House", "short": "SH", "property": "HOF - Solstice House", "rooms": {
+          "1 Bed": ["One-Bedroom Apartment"]}}
+      ],
+      "groups": [
+        {"room": "1 Bed", "competitors": [
+          {"label": "Village Farnborough", "room_label": "Double Room", "property": "Village Hotel Farnborough", "rooms": ["Double Room"]},
+          {"label": "HQ Aparthotel", "room_label": "1 Bed", "property": "HQ Aparthotel Farnborough", "rooms": ["One-Bedroom Apartment"]},
+          {"label": "Blue Sky Apartments", "room_label": "1 Bed", "property": "Blue Sky Apartments", "rooms": ["One-Bedroom Apartment"]},
+          {"label": "Boutique by Viridian", "room_label": "1 Bed", "property": "Boutique by Viridian", "rooms": ["One-Bedroom Apartment"]}
+        ]}
+      ]
+    },
+    {
+      "name": "Basingstoke",
+      "hof": [
+        {"label": "Central Point", "short": "CP", "property": "HOF - Central Point", "rooms": {
+          "Studio": ["Studio Apartment", "Studio"],
+          "1 Bed": ["Standard One-Bedroom Apartment", "One-Bedroom Apartment"]}}
+      ],
+      "groups": [
+        {"room": "Studio", "competitors": [
+          {"label": "Holiday Inn", "room_label": "Standard Double or Twin", "property": "Holiday Inn Basingstoke", "rooms": ["Standard Double or Twin Room", "Standard Room"]},
+          {"label": "Red Lion Hotel", "room_label": "Small Double Room", "property": "Red Lion Hotel", "rooms": ["Small Double Room"]},
+          {"label": "Hampshire Court", "room_label": "Classic Double", "property": "Hampshire Court", "rooms": ["Classic Double Room", "Classic Double", "Double Room"]},
+          {"label": "Village Basingstoke", "room_label": "Twin Room", "property": "Village Basingstoke", "rooms": ["Twin Room"]}
+        ]},
+        {"room": "1 Bed", "competitors": [
+          {"label": "Viridian (Skyline Plaza)", "room_label": "1 Bed", "property": "Viridian (Skyline Plaza)", "rooms": ["One-Bedroom Apartment"]},
+          {"label": "Red Lion Hotel", "room_label": "Superior Double Room", "property": "Red Lion Hotel", "rooms": ["Superior Double Room"]}
+        ]}
+      ]
+    },
+    {
+      "name": "Newbury",
+      "hof": [
+        {"label": "Central Gate", "short": "CG", "property": "HOF - Central Gate", "rooms": {
+          "Studio": ["Studio", "Studio Apartment"],
+          "1 Bed": ["One-Bedroom Apartment"],
+          "2 Bed": ["Two-Bedroom Apartment"]}}
+      ],
+      "groups": [
+        {"room": "Studio", "competitors": [
+          {"label": "Donnington Grove", "room_label": "Standard King Room", "property": "Donnington Grove", "rooms": ["Standard King Room", "Standard King or Twin Room"]},
+          {"label": "DoubleTree Hilton", "room_label": "Twin Room", "property": "DoubleTree by Hilton", "rooms": ["Twin Room"]},
+          {"label": "The Chequers Hotel", "room_label": "Double Room", "property": "The Chequers Hotel", "rooms": ["Double Room"]}
+        ]},
+        {"room": "1 Bed", "competitors": [
+          {"label": "The Old Library", "room_label": "1 Bed", "property": "The Old Library", "rooms": ["One-Bedroom Apartment"]}
+        ]},
+        {"room": "2 Bed", "competitors": [
+          {"label": "DoubleTree Hilton", "room_label": "Queen Family Room", "property": "DoubleTree by Hilton", "rooms": ["Queen Family Room"]},
+          {"label": "Donnington Valley Hotel", "room_label": "Triple Room Manor House", "property": "Donnington Valley Hotel", "rooms": ["Triple Room - Manor House", "Triple Room Manor House"]}
+        ]}
+      ]
+    }
+  ]
+}
